@@ -1,0 +1,783 @@
+import 'package:flutter/material.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import '../database/pemeriksaan_repository.dart';
+import '../models/pemeriksaan.dart';
+import 'screen_utils.dart';
+
+class FormPage extends StatefulWidget {
+  final Pemeriksaan? editData;
+
+  const FormPage({super.key, this.editData});
+
+  @override
+  State<FormPage> createState() => _FormPageState();
+}
+
+class _FormPageState extends State<FormPage> {
+  final _formKey = GlobalKey<FormState>();
+  final _repo = PemeriksaanRepository();
+
+  late final TextEditingController _namaPemilikController;
+  late final TextEditingController _alamatController;
+  late final TextEditingController _penampunganController;
+  late final TextEditingController _positifCountController;
+  late final TextEditingController _namaKaderController;
+  late final TextEditingController _tindakanController;
+  late final TextEditingController _catatanController;
+
+  late DateTime _tanggalDipilih;
+  String _rtDipilih = 'RT 01';
+  final List<String> _jenisPenampunganDipilih = [];
+
+  final List<String> _daftarOpsiRt = [
+    'RT 01',
+    'RT 02',
+    'RT 03',
+    'RT 04',
+    'RT 05',
+    'RT 06',
+  ];
+  final List<String> _daftarOpsiWadah = [
+    'Bak Mandi',
+    'Tandon Air',
+    'Drum Air',
+    'Pot Bunga',
+    'Ban Bekas',
+    'Dispenser',
+    'Talang Air',
+  ];
+
+  bool get _isEdit => widget.editData != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final d = widget.editData;
+    _tanggalDipilih = d?.tanggal ?? DateTime.now();
+    _rtDipilih = (d != null && _daftarOpsiRt.contains(d.rt)) ? d.rt : 'RT 01';
+    if (d != null) {
+      _jenisPenampunganDipilih.addAll(d.jenisPenampungan);
+    } else {
+      _jenisPenampunganDipilih.add('Bak Mandi');
+    }
+
+    _namaPemilikController = TextEditingController(text: d?.namaKK ?? '');
+    _alamatController = TextEditingController(
+      text: d?.alamat ?? 'Jl. Petek, RT 01/RW 03, Kel. Dadapsari, Semarang',
+    );
+    _penampunganController = TextEditingController(
+      text: d != null ? '${d.jumlahDiperiksa}' : '2',
+    );
+    _positifCountController = TextEditingController(
+      text: d != null ? '${d.jumlahPositif}' : '0',
+    );
+    _namaKaderController = TextEditingController(
+      text: d?.kader ?? 'Kader Maya',
+    );
+    _tindakanController = TextEditingController(
+      text: d?.tindakan ?? 'Edukasi 3M Plus & Pemantauan',
+    );
+    _catatanController = TextEditingController(text: d?.catatan ?? '');
+
+    if (!_isEdit) {
+      _muatPreferensiKader();
+    }
+  }
+
+  Future<void> _muatPreferensiKader() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    final namaPetugas = prefs.getString('namaPetugas');
+    if (namaPetugas != null && namaPetugas.isNotEmpty) {
+      _namaKaderController.text = namaPetugas;
+    }
+  }
+
+  @override
+  void dispose() {
+    _namaPemilikController.dispose();
+    _alamatController.dispose();
+    _penampunganController.dispose();
+    _positifCountController.dispose();
+    _namaKaderController.dispose();
+    _tindakanController.dispose();
+    _catatanController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _pilihTanggal() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _tanggalDipilih,
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+    );
+    if (!mounted) return;
+    if (picked != null) {
+      setState(() => _tanggalDipilih = picked);
+    }
+  }
+
+  Future<void> _simpanForm() async {
+    if (_formKey.currentState!.validate()) {
+      if (_jenisPenampunganDipilih.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text(
+              'Pilih minimal 1 jenis penampungan air yang diperiksa.',
+            ),
+            backgroundColor: Colors.red.shade700,
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
+
+      final diperiksa = int.parse(_penampunganController.text.trim());
+      final positifCount = int.parse(_positifCountController.text.trim());
+      final adaJentik = positifCount > 0;
+
+      final pemeriksaan = Pemeriksaan(
+        id: widget.editData?.id,
+        tanggal: _tanggalDipilih,
+        namaKK: _namaPemilikController.text.trim(),
+        alamat: _alamatController.text.trim(),
+        rt: _rtDipilih,
+        kader: _namaKaderController.text.trim(),
+        jumlahDiperiksa: diperiksa,
+        jumlahPositif: positifCount,
+        jenisPenampungan: List<String>.from(_jenisPenampunganDipilih),
+        tindakan: _tindakanController.text.trim(),
+        catatan: _catatanController.text.trim().isEmpty
+            ? (adaJentik
+                  ? 'Ditemukan jentik pada penampungan air'
+                  : 'Penampungan air bersih dan tertutup')
+            : _catatanController.text.trim(),
+      );
+
+      if (_isEdit) {
+        await _repo.ubah(pemeriksaan);
+      } else {
+        await _repo.tambah(pemeriksaan);
+      }
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _isEdit
+                      ? 'Perubahan data ${pemeriksaan.namaKK} berhasil disimpan!'
+                      : 'Data pemeriksaan ${pemeriksaan.namaKK} berhasil disimpan!',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.green.shade800,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+
+      Navigator.pop(context, pemeriksaan);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardBg = isDark ? const Color(0xFF18241B) : Colors.white;
+    final labelColor = isDark ? Colors.grey.shade200 : Colors.grey.shade800;
+
+    final int currentPositif =
+        int.tryParse(_positifCountController.text.trim()) ?? 0;
+    final bool statusPositifOtomatis = currentPositif > 0;
+
+    return Scaffold(
+      appBar: AppBar(
+        backgroundColor: cardBg,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(
+            Icons.arrow_back_rounded,
+            color: isDark ? Colors.green.shade300 : Colors.green.shade900,
+          ),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          _isEdit ? 'Edit Pemeriksaan Jentik' : 'Catat Pemeriksaan Jentik',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: isDark ? Colors.green.shade300 : Colors.green.shade900,
+          ),
+        ),
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(
+            color: isDark ? Colors.green.shade900 : Colors.green.shade100,
+            height: 1,
+          ),
+        ),
+      ),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: isDark
+                      ? Colors.green.shade900.withValues(alpha: 0.35)
+                      : Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: isDark
+                        ? Colors.green.shade700
+                        : Colors.green.shade200,
+                  ),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline_rounded,
+                      color: isDark
+                          ? Colors.green.shade300
+                          : Colors.green.shade800,
+                      size: 20,
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Pastikan seluruh data rumah di wilayah Kelurahan Dadapsari terisi dengan akurat.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark
+                              ? Colors.green.shade200
+                              : Colors.green.shade900,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 18),
+
+              Row(
+                children: [
+                  Expanded(
+                    flex: 3,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tanggal Pemeriksaan *',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: labelColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        InkWell(
+                          onTap: _pilihTanggal,
+                          borderRadius: BorderRadius.circular(14),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 14,
+                            ),
+                            decoration: BoxDecoration(
+                              color: cardBg,
+                              borderRadius: BorderRadius.circular(14),
+                              border: Border.all(
+                                color: isDark
+                                    ? Colors.green.shade800
+                                    : Colors.grey.shade300,
+                              ),
+                            ),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.calendar_today_outlined,
+                                  size: 18,
+                                  color: Colors.green.shade700,
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  formatTanggalSingkat(_tanggalDipilih),
+                                  style: const TextStyle(
+                                    fontSize: 13.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    flex: 2,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Wilayah RT *',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: labelColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        DropdownButtonFormField<String>(
+                          initialValue: _rtDipilih,
+                          decoration: _buildInputDecoration(
+                            isDark: isDark,
+                            hintText: 'Pilih RT',
+                            prefixIcon: Icons.map_outlined,
+                          ),
+                          items: _daftarOpsiRt
+                              .map(
+                                (rt) => DropdownMenuItem(
+                                  value: rt,
+                                  child: Text(
+                                    rt,
+                                    style: const TextStyle(
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              )
+                              .toList(),
+                          onChanged: (val) {
+                            if (val != null) setState(() => _rtDipilih = val);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                'Nama Kepala Keluarga / Pemilik Rumah *',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: labelColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _namaPemilikController,
+                cursorColor: Colors.green.shade700,
+                decoration: _buildInputDecoration(
+                  isDark: isDark,
+                  hintText: 'Contoh: Bu Siti Aminah',
+                  prefixIcon: Icons.person_outline_rounded,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Nama kepala keluarga wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                'Alamat Rumah (Kel. Dadapsari) *',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: labelColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _alamatController,
+                cursorColor: Colors.green.shade700,
+                decoration: _buildInputDecoration(
+                  isDark: isDark,
+                  hintText: 'Contoh: Jl. Dadapsari Dalam No. 10, RT 02/RW 03',
+                  prefixIcon: Icons.location_on_outlined,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().length < 5) {
+                    return 'Alamat wajib diisi minimal 5 karakter';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Wadah Diperiksa *',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: labelColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _penampunganController,
+                          cursorColor: Colors.green.shade700,
+                          keyboardType: TextInputType.number,
+                          decoration: _buildInputDecoration(
+                            isDark: isDark,
+                            hintText: 'Total titik',
+                            prefixIcon: Icons.water_drop_outlined,
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Wajib diisi';
+                            }
+                            final n = int.tryParse(value.trim());
+                            if (n == null || n < 0) {
+                              return 'Angka ≥ 0';
+                            }
+                            return null;
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Positif Jentik *',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: labelColor,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        TextFormField(
+                          controller: _positifCountController,
+                          cursorColor: Colors.green.shade700,
+                          keyboardType: TextInputType.number,
+                          onChanged: (_) => setState(() {}),
+                          decoration: _buildInputDecoration(
+                            isDark: isDark,
+                            hintText: 'Titik positif',
+                            prefixIcon: Icons.bug_report_outlined,
+                          ),
+                          validator: (value) {
+                            if (value == null || value.trim().isEmpty) {
+                              return 'Wajib diisi';
+                            }
+                            final pos = int.tryParse(value.trim());
+                            final dip = int.tryParse(
+                              _penampunganController.text.trim(),
+                            );
+                            if (pos == null || pos < 0) {
+                              return 'Angka ≥ 0';
+                            }
+                            if (dip != null && pos > dip) {
+                              return 'Melebihi diperiksa ($dip)';
+                            }
+                            return null;
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                'Jenis Penampungan Air Diperiksa *',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: labelColor,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: _daftarOpsiWadah.map((wadah) {
+                  final dipilih = _jenisPenampunganDipilih.contains(wadah);
+                  return FilterChip(
+                    label: Text(
+                      wadah,
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: dipilih
+                            ? Colors.white
+                            : (isDark
+                                  ? Colors.grey.shade300
+                                  : Colors.grey.shade800),
+                      ),
+                    ),
+                    selected: dipilih,
+                    selectedColor: Colors.green.shade700,
+                    checkmarkColor: Colors.white,
+                    backgroundColor: cardBg,
+                    side: BorderSide(
+                      color: dipilih
+                          ? Colors.green.shade700
+                          : (isDark
+                                ? Colors.green.shade800
+                                : Colors.grey.shade300),
+                    ),
+                    onSelected: (val) {
+                      setState(() {
+                        if (val) {
+                          _jenisPenampunganDipilih.add(wadah);
+                        } else {
+                          _jenisPenampunganDipilih.remove(wadah);
+                        }
+                      });
+                    },
+                  );
+                }).toList(),
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                'Tindakan yang Dilakukan *',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: labelColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _tindakanController,
+                cursorColor: Colors.green.shade700,
+                decoration: _buildInputDecoration(
+                  isDark: isDark,
+                  hintText: 'Contoh: Pengurasan tandon & pemberian bubuk abate',
+                  prefixIcon: Icons.medical_services_outlined,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Tindakan pemeriksaan wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                'Nama Kader Pemeriksa *',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: labelColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _namaKaderController,
+                cursorColor: Colors.green.shade700,
+                decoration: _buildInputDecoration(
+                  isDark: isDark,
+                  hintText: 'Nama kader yang melakukan pemantauan',
+                  prefixIcon: Icons.badge_outlined,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Nama kader pemeriksa wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              Text(
+                'Catatan Kondisi Temuan (Opsional)',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  color: labelColor,
+                ),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _catatanController,
+                cursorColor: Colors.green.shade700,
+                maxLines: 2,
+                decoration: _buildInputDecoration(
+                  isDark: isDark,
+                  hintText:
+                      'Misal: Tandon diberi bubuk abate, ban bekas ditutup',
+                  prefixIcon: Icons.note_alt_outlined,
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              Container(
+                decoration: BoxDecoration(
+                  color: statusPositifOtomatis
+                      ? (isDark
+                            ? Colors.red.shade900.withValues(alpha: 0.3)
+                            : Colors.red.shade50)
+                      : (isDark
+                            ? Colors.green.shade900.withValues(alpha: 0.3)
+                            : Colors.green.shade50),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: statusPositifOtomatis
+                        ? Colors.red.shade300
+                        : Colors.green.shade300,
+                    width: 1.5,
+                  ),
+                ),
+                child: SwitchListTile(
+                  title: Text(
+                    'Status Keberadaan Jentik',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      color: statusPositifOtomatis
+                          ? (isDark ? Colors.red.shade300 : Colors.red.shade900)
+                          : (isDark
+                                ? Colors.green.shade300
+                                : Colors.green.shade900),
+                    ),
+                  ),
+                  subtitle: Text(
+                    statusPositifOtomatis
+                        ? 'Positif: Ditemukan $currentPositif wadah positif jentik aktif'
+                        : 'Aman: Tidak ditemukan jentik (0 positif)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: statusPositifOtomatis
+                          ? (isDark ? Colors.red.shade200 : Colors.red.shade800)
+                          : (isDark
+                                ? Colors.green.shade200
+                                : Colors.green.shade800),
+                    ),
+                  ),
+                  value: statusPositifOtomatis,
+                  activeThumbColor: Colors.red.shade700,
+                  activeTrackColor: Colors.red.shade200,
+                  inactiveThumbColor: Colors.green.shade700,
+                  inactiveTrackColor: Colors.green.shade200,
+                  onChanged: (bool val) {
+                    setState(() {
+                      if (val) {
+                        if (currentPositif == 0) {
+                          _positifCountController.text = '1';
+                        }
+                      } else {
+                        _positifCountController.text = '0';
+                      }
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(height: 28),
+
+              SizedBox(
+                height: 52,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green.shade700,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: _simpanForm,
+                  icon: const Icon(Icons.save_rounded, size: 20),
+                  label: Text(
+                    _isEdit
+                        ? 'Simpan Perubahan Data'
+                        : 'Simpan Data Pemeriksaan',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _buildInputDecoration({
+    required bool isDark,
+    required String hintText,
+    required IconData prefixIcon,
+  }) {
+    final cardBg = isDark ? const Color(0xFF18241B) : Colors.white;
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+      prefixIcon: Icon(prefixIcon, color: Colors.green.shade700, size: 20),
+      filled: true,
+      fillColor: cardBg,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: isDark ? Colors.green.shade800 : Colors.grey.shade300,
+        ),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(
+          color: isDark ? Colors.green.shade800 : Colors.grey.shade300,
+        ),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.green.shade700, width: 1.8),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.red.shade400, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.red.shade700, width: 1.8),
+      ),
+    );
+  }
+}
