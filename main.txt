@@ -1,0 +1,1488 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+
+void main() => runApp(const JentikApp());
+
+// ==========================================
+// APLIKASI UTAMA DENGAN NAMED ROUTE
+// ==========================================
+class JentikApp extends StatelessWidget {
+  const JentikApp({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      title: 'JentikCare Local',
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData(
+        brightness: Brightness.light,
+        scaffoldBackgroundColor: const Color(0xFFF8FAF8),
+        colorScheme: ColorScheme.fromSeed(
+          seedColor: Colors.green,
+          brightness: Brightness.light,
+          primary: Colors.green.shade700,
+          surface: Colors.white,
+          onPrimary: Colors.white,
+          onSurface: const Color(0xFF1B2E1E),
+        ),
+        useMaterial3: true,
+      ),
+      initialRoute: '/',
+      routes: {
+        '/': (context) => const LoginPage(),
+        '/dashboard': (context) => const DashboardPage(),
+        '/form': (context) => const FormPage(),
+      },
+    );
+  }
+}
+
+// ==========================================
+// DATA PEMERIKSAAN JENTIK
+// ==========================================
+final List<Map<String, dynamic>> daftarRumah = [
+  {
+    'pemilik': 'Pak Tommy Aryatama',
+    'alamat': 'Jl. Darat Lasimin 1 No. 12, RT 02/RW 03, Kel. Dadapsari, Semarang',
+    'kader': 'Kader Maya',
+    'penampungan': 3,
+    'positif': false,
+    'catatan': 'Bak mandi bersih & tertutup rapat',
+    'tanggal': '20 Okt 2026',
+  },
+  {
+    'pemilik': 'Pak Eko Risqullah',
+    'alamat': 'Jl. Cucut No. 04, RT 01/RW 03, Kel. Dadapsari, Semarang',
+    'kader': 'Kader Rian',
+    'penampungan': 4,
+    'positif': true,
+    'catatan': 'Ditemukan jentik aktif pada drum penampungan luar',
+    'tanggal': '18 Okt 2026',
+  },
+  {
+    'pemilik': 'Pak Slamet Cahyono',
+    'alamat': 'Jl. Tambra Dalam IV No. 18, RT 04/RW 02, Kel. Dadapsari, Semarang',
+    'kader': 'Kader Sinta',
+    'penampungan': 2,
+    'positif': false,
+    'catatan': 'Tandon air bersih dan ditaburi abate',
+    'tanggal': '20 Okt 2026',
+  },
+  {
+    'pemilik': 'Pak Wowok Raissha',
+    'alamat': 'Jl. Kerapu Raya No. 25, RT 03/RW 01, Kel. Dadapsari, Semarang',
+    'kader': 'Kader Dwi',
+    'penampungan': 5,
+    'positif': true,
+    'catatan': 'Jentik aktif bersarang di genangan ban bekas halaman',
+    'tanggal': '20 Okt 2026',
+  },
+  {
+    'pemilik': 'Pak Budi Zahra',
+    'alamat': 'Jl. Kakap No. 08, RT 02/RW 01, Kel. Dadapsari, Semarang',
+    'kader': 'Kader Anisa',
+    'penampungan': 2,
+    'positif': false,
+    'catatan': 'Kondisi lingkungan kering dan terawat baik',
+    'tanggal': '19 Okt 2026',
+  },
+  {
+    'pemilik': 'Pak Johan Efendi',
+    'alamat': 'Jl. Darat Tempel No. 15, RT 05/RW 03, Kel. Dadapsari, Semarang',
+    'kader': 'Kader Rian',
+    'penampungan': 3,
+    'positif': false,
+    'catatan': 'Air bersih rutin dikuras setiap pekan',
+    'tanggal': '19 Okt 2026',
+  },
+];
+
+const int targetPemeriksaanRumah = 25;
+
+// ==========================================
+// 1. HALAMAN LOGIN
+// ==========================================
+class LoginPage extends StatelessWidget {
+  const LoginPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAF8),
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+            padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                // Badge Branding Minimalis Hijau
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  decoration: BoxDecoration(
+                    color: Colors.green.shade50,
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.green.shade200),
+                  ),
+                  child: Text(
+                    'JENTIK CARE',
+                    style: TextStyle(
+                      fontSize: 12,
+                      letterSpacing: 2.2,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.green.shade800,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 28),
+
+                // Ikon Serangga Hijau & Putih
+                Container(
+                  padding: const EdgeInsets.all(22),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: Colors.green.shade300, width: 2),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.green.withValues(alpha: 0.1),
+                        blurRadius: 16,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
+                  ),
+                  child: Icon(
+                    Icons.pest_control_rounded,
+                    size: 56,
+                    color: Colors.green.shade700,
+                  ),
+                ),
+                const SizedBox(height: 22),
+
+                Text(
+                  'Selamat Datang',
+                  style: TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.grey.shade900,
+                    letterSpacing: -0.5,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Masuk untuk mencatat data pantauan jentik',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey.shade600,
+                    fontWeight: FontWeight.w400,
+                  ),
+                ),
+                const SizedBox(height: 32),
+
+                // Input Nama Kader
+                TextField(
+                  cursorColor: Colors.green.shade700,
+                  decoration: InputDecoration(
+                    labelText: 'Nama Kader',
+                    labelStyle: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                    prefixIcon: Icon(Icons.person_outline_rounded, color: Colors.green.shade700),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: Colors.green.shade700, width: 1.8),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+
+                // Input Kata Sandi
+                TextField(
+                  obscureText: true,
+                  cursorColor: Colors.green.shade700,
+                  decoration: InputDecoration(
+                    labelText: 'Kata Sandi',
+                    labelStyle: TextStyle(color: Colors.grey.shade700, fontSize: 13),
+                    prefixIcon: Icon(Icons.lock_outline_rounded, color: Colors.green.shade700),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: Colors.grey.shade300),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: Colors.green.shade700, width: 1.8),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 24),
+
+                // Tombol Masuk dengan pushReplacementNamed
+                SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.green.shade700,
+                      foregroundColor: Colors.white,
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.pushReplacementNamed(context, '/dashboard');
+                    },
+                    child: const Text(
+                      'Masuk ke Dashboard',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.3,
+                      ),
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 26),
+                Text(
+                  'Versi 1.0',
+                  style: TextStyle(
+                    color: Colors.grey.shade500,
+                    fontSize: 11,
+                    letterSpacing: 0.3,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 2. HALAMAN DASHBOARD
+// ==========================================
+class DashboardPage extends StatefulWidget {
+  const DashboardPage({super.key});
+
+  @override
+  State<DashboardPage> createState() => _DashboardPageState();
+}
+
+class _DashboardPageState extends State<DashboardPage> {
+  Timer? _clockTimer;
+  DateTime _now = DateTime.now();
+
+  @override
+  void initState() {
+    super.initState();
+    _clockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (mounted) {
+        setState(() {
+          _now = DateTime.now();
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _clockTimer?.cancel();
+    super.dispose();
+  }
+
+  String _formatTime(DateTime dt) {
+    final h = dt.hour.toString().padLeft(2, '0');
+    final m = dt.minute.toString().padLeft(2, '0');
+    final s = dt.second.toString().padLeft(2, '0');
+    return '$h:$m:$s';
+  }
+
+  String _formatDate(DateTime dt) {
+    const hari = ['Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu', 'Minggu'];
+    const bulan = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    final namaHari = hari[dt.weekday - 1];
+    final namaBulan = bulan[dt.month - 1];
+    return '$namaHari, ${dt.day} $namaBulan ${dt.year}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final total = daftarRumah.length;
+    final positif = daftarRumah.where((r) => r['positif'] == true).length;
+    final negatif = total - positif;
+    final persentase = total > 0 ? ((positif / total) * 100).toStringAsFixed(1) : '0';
+    final abj = total > 0 ? ((negatif / total) * 100).toStringAsFixed(1) : '0';
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAF8),
+      // Floating Action Button ke /form
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          await Navigator.pushNamed(context, '/form');
+          setState(() {}); // Segarkan tampilan setelah kembali dari form
+        },
+        backgroundColor: Colors.green.shade700,
+        foregroundColor: Colors.white,
+        elevation: 3,
+        icon: const Icon(Icons.add_rounded),
+        label: const Text(
+          'Tambah Pantauan',
+          style: TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // ==========================================
+              // HEADER ATAS: BRANDING & LIVE CLOCK / DATE
+              // ==========================================
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(7),
+                              decoration: BoxDecoration(
+                                color: Colors.green.shade50,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: Colors.green.shade200),
+                              ),
+                              child: Icon(
+                                Icons.pest_control_rounded,
+                                size: 18,
+                                color: Colors.green.shade800,
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            Text(
+                              'JentikCare',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                letterSpacing: -0.3,
+                                color: Colors.green.shade900,
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          'Kel. Dadapsari, Semarang Utara',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey.shade600,
+                            fontWeight: FontWeight.w500,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                  // Sisi Kanan: Live Clock & Tanggal + Tombol Keluar
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(color: Colors.green.shade200, width: 1.2),
+                          boxShadow: [
+                            BoxShadow(
+                              color: Colors.green.withValues(alpha: 0.06),
+                              blurRadius: 10,
+                              offset: const Offset(0, 2),
+                            ),
+                          ],
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 7,
+                                  height: 7,
+                                  decoration: BoxDecoration(
+                                    color: Colors.green.shade600,
+                                    shape: BoxShape.circle,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  _formatTime(_now),
+                                  style: TextStyle(
+                                    fontSize: 13,
+                                    fontWeight: FontWeight.w800,
+                                    letterSpacing: 1.0,
+                                    color: Colors.green.shade900,
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              _formatDate(_now),
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w500,
+                                color: Colors.grey.shade600,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+
+                      Container(
+                        decoration: BoxDecoration(
+                          color: Colors.white,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.green.shade200),
+                        ),
+                        child: IconButton(
+                          icon: Icon(Icons.arrow_back_rounded, size: 18, color: Colors.green.shade900),
+                          tooltip: 'Kembali ke Login',
+                          onPressed: () {
+                            Navigator.pushReplacementNamed(context, '/');
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+
+              // ==========================================
+              // CARD TARGET & ABJ DI TENGAH ATAS
+              // ==========================================
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: Colors.green.shade200, width: 1.2),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.green.withValues(alpha: 0.06),
+                      blurRadius: 18,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(30),
+                            border: Border.all(color: Colors.green.shade200),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(Icons.radar_rounded, size: 15, color: Colors.green.shade800),
+                              const SizedBox(width: 6),
+                              Text(
+                                'PEMANTAUAN WILAYAH DADAPSARI',
+                                style: TextStyle(
+                                  color: Colors.green.shade900,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: 0.8,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Spacer(),
+                        Text(
+                          'Kader Aktif',
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                            color: Colors.green.shade700,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+
+                    // Dua Card: Target Rumah & ABJ
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildInfoCard(
+                            label: 'Target Rumah',
+                            nilai: '$total / $targetPemeriksaanRumah',
+                            keterangan: 'Pemeriksaan Selesai',
+                            icon: Icons.home_work_outlined,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: _buildInfoCard(
+                            label: 'Bebas Jentik (ABJ)',
+                            nilai: '$abj%',
+                            keterangan: 'Standar Nasional ≥ 95%',
+                            icon: Icons.health_and_safety_outlined,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // ==========================================
+              // 3 KARTU RINGKASAN
+              // ==========================================
+              Row(
+                children: [
+                  Expanded(
+                    child: _buildSummaryCard(
+                      label: 'Diperiksa',
+                      nilai: '$total',
+                      sublabel: 'Total Rumah',
+                      bgColor: Colors.green.shade700,
+                      textColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildSummaryCard(
+                      label: 'Positif',
+                      nilai: '$positif',
+                      sublabel: 'Ada Jentik',
+                      bgColor: Colors.red.shade600,
+                      textColor: Colors.white,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _buildSummaryCard(
+                      label: 'Persentase',
+                      nilai: '$persentase%',
+                      sublabel: 'Rasio Temuan',
+                      bgColor: Colors.white,
+                      textColor: Colors.green.shade900,
+                      borderColor: Colors.green.shade300,
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 24),
+
+              // ==========================================
+              // DAFTAR PEMERIKSAAN (DENGAN ONTAP KE DETAILPAGE)
+              // ==========================================
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Text(
+                    'Daftar Pemeriksaan',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: Colors.grey.shade900,
+                      letterSpacing: -0.3,
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    decoration: BoxDecoration(
+                      color: Colors.green.shade50,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.green.shade200),
+                    ),
+                    child: Text(
+                      '${daftarRumah.length} Rumah',
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.green.shade800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              ListView.builder(
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                itemCount: daftarRumah.length,
+                itemBuilder: (context, i) {
+                  final r = daftarRumah[i];
+                  final pos = r['positif'] as bool;
+                  final kader = r['kader'] as String? ?? 'Kader';
+
+                  final statusColor = pos ? Colors.red.shade700 : Colors.green.shade700;
+                  final statusBg = pos ? Colors.red.shade50 : Colors.green.shade50;
+                  final statusBorder = pos ? Colors.red.shade300 : Colors.green.shade300;
+
+                  return Container(
+                    margin: const EdgeInsets.only(bottom: 10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      border: Border.all(
+                        color: statusBorder,
+                        width: pos ? 1.5 : 1.1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: (pos ? Colors.red : Colors.green).withValues(alpha: 0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
+                    ),
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
+                      // onTap membuka halaman DetailPage
+                      onTap: () {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => DetailPage(dataRumah: r),
+                          ),
+                        );
+                      },
+                      leading: Container(
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
+                          color: statusBg,
+                          shape: BoxShape.circle,
+                        ),
+                        child: Icon(
+                          pos ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded,
+                          size: 20,
+                          color: statusColor,
+                        ),
+                      ),
+                      title: Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              r['pemilik'] as String,
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                                fontSize: 14.5,
+                                color: Color(0xFF1E293B),
+                              ),
+                            ),
+                          ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                            decoration: BoxDecoration(
+                              color: Colors.grey.shade100,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              kader,
+                              style: TextStyle(
+                                fontSize: 10,
+                                fontWeight: FontWeight.w600,
+                                color: Colors.grey.shade700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      subtitle: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const SizedBox(height: 2),
+                          Text(
+                            r['alamat'] as String,
+                            style: TextStyle(
+                              color: Colors.grey.shade600,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            'Penampungan: ${r['penampungan']} Titik • Ketuk untuk detail',
+                            style: TextStyle(
+                              color: Colors.green.shade800,
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                      trailing: Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                        decoration: BoxDecoration(
+                          color: statusBg,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: statusBorder,
+                            width: 1,
+                          ),
+                        ),
+                        child: Text(
+                          pos ? 'Positif' : 'Aman',
+                          style: TextStyle(
+                            color: statusColor,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 11.5,
+                          ),
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              const SizedBox(height: 70), // Ruang ekstra untuk FloatingActionButton
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildInfoCard({
+    required String label,
+    required String nilai,
+    required String keterangan,
+    required IconData icon,
+  }) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: Colors.green.shade100, width: 1.2),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.green.withValues(alpha: 0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(icon, size: 18, color: Colors.green.shade800),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  label,
+                  style: TextStyle(
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.grey.shade600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  nilai,
+                  style: TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: Colors.green.shade900,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  keterangan,
+                  style: TextStyle(
+                    fontSize: 9.5,
+                    color: Colors.grey.shade500,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSummaryCard({
+    required String label,
+    required String nilai,
+    required String sublabel,
+    required Color bgColor,
+    required Color textColor,
+    Color? borderColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+      decoration: BoxDecoration(
+        color: bgColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: borderColor ?? bgColor,
+          width: 1.2,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: bgColor.withValues(alpha: 0.15),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Text(
+            nilai,
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: textColor,
+              letterSpacing: -0.5,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            label,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: textColor,
+            ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            sublabel,
+            style: TextStyle(
+              fontSize: 9.5,
+              fontWeight: FontWeight.w500,
+              color: textColor.withValues(alpha: 0.8),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ==========================================
+// 3. HALAMAN DETAIL (DETAILPAGE)
+// ==========================================
+class DetailPage extends StatelessWidget {
+  final Map<String, dynamic> dataRumah;
+
+  const DetailPage({super.key, required this.dataRumah});
+
+  @override
+  Widget build(BuildContext context) {
+    final pos = dataRumah['positif'] as bool;
+    final statusColor = pos ? Colors.red.shade700 : Colors.green.shade700;
+    final statusBg = pos ? Colors.red.shade50 : Colors.green.shade50;
+    final statusBorder = pos ? Colors.red.shade300 : Colors.green.shade300;
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAF8),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.green.shade900),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Detail Pemeriksaan',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: Colors.green.shade900,
+          ),
+        ),
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.green.shade100, height: 1),
+        ),
+      ),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            // Banner Status Besar
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: statusBg,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: statusBorder, width: 1.5),
+              ),
+              child: Column(
+                children: [
+                  Icon(
+                    pos ? Icons.warning_amber_rounded : Icons.check_circle_outline_rounded,
+                    size: 54,
+                    color: statusColor,
+                  ),
+                  const SizedBox(height: 10),
+                  Text(
+                    pos ? 'POSITIF JENTIK NYAMUK' : 'BEBAS JENTIK (AMAN)',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w900,
+                      color: statusColor,
+                      letterSpacing: 0.5,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    pos
+                        ? 'Segera lakukan pengurasan tandon dan penaburan bubuk abate.'
+                        : 'Kondisi penampungan air terpantau bersih dan sehat.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      color: Colors.grey.shade700,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+
+            // Kartu Informasi Rumah Lengkap
+            Container(
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: Colors.green.shade200, width: 1.2),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.green.withValues(alpha: 0.04),
+                    blurRadius: 12,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'INFORMASI LOKASI & PEMANTAUAN',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 1.0,
+                      color: Colors.green.shade800,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _buildDetailRow(Icons.person_outline_rounded, 'Nama Pemilik', dataRumah['pemilik'] as String),
+                  const Divider(height: 24),
+                  _buildDetailRow(Icons.location_on_outlined, 'Alamat Rumah', dataRumah['alamat'] as String),
+                  const Divider(height: 24),
+                  _buildDetailRow(Icons.badge_outlined, 'Kader Pemeriksa', dataRumah['kader'] as String? ?? 'Kader'),
+                  const Divider(height: 24),
+                  _buildDetailRow(
+                    Icons.water_drop_outlined,
+                    'Penampungan Air',
+                    '${dataRumah['penampungan']} Titik Terperiksa',
+                  ),
+                  const Divider(height: 24),
+                  _buildDetailRow(Icons.note_alt_outlined, 'Catatan Temuan', dataRumah['catatan'] as String? ?? '-'),
+                  const Divider(height: 24),
+                  _buildDetailRow(Icons.calendar_today_outlined, 'Waktu Pemeriksaan', dataRumah['tanggal'] as String? ?? '21 Okt 2026'),
+                ],
+              ),
+            ),
+            const SizedBox(height: 24),
+
+            // Tombol Kembali via Navigator.pop
+            SizedBox(
+              height: 50,
+              child: ElevatedButton.icon(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: Colors.green.shade700,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                onPressed: () => Navigator.pop(context),
+                icon: const Icon(Icons.arrow_back_rounded, size: 18),
+                label: const Text(
+                  'Kembali ke Dashboard',
+                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDetailRow(IconData icon, String label, String value) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(8),
+          decoration: BoxDecoration(
+            color: Colors.green.shade50,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, size: 18, color: Colors.green.shade800),
+        ),
+        const SizedBox(width: 14),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                label,
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: Colors.grey.shade500,
+                ),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                value,
+                style: const TextStyle(
+                  fontSize: 13.5,
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF1E293B),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+// ==========================================
+// 4. HALAMAN FORM INPUT (FORMPAGE)
+// ==========================================
+class FormPage extends StatefulWidget {
+  const FormPage({super.key});
+
+  @override
+  State<FormPage> createState() => _FormPageState();
+}
+
+class _FormPageState extends State<FormPage> {
+  final _formKey = GlobalKey<FormState>();
+
+  // TextEditingController dengan dispose
+  late final TextEditingController _namaPemilikController;
+  late final TextEditingController _alamatController;
+  late final TextEditingController _penampunganController;
+  late final TextEditingController _namaKaderController;
+  late final TextEditingController _catatanController;
+
+  bool _positifJentik = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _namaPemilikController = TextEditingController();
+    _alamatController = TextEditingController(text: 'Jl. Petek, RT 01/RW 03, Kel. Dadapsari, Semarang');
+    _penampunganController = TextEditingController(text: '2');
+    _namaKaderController = TextEditingController(text: 'Kader Maya');
+    _catatanController = TextEditingController();
+  }
+
+  @override
+  void dispose() {
+    _namaPemilikController.dispose();
+    _alamatController.dispose();
+    _penampunganController.dispose();
+    _namaKaderController.dispose();
+    _catatanController.dispose();
+    super.dispose();
+  }
+
+  void _simpanForm() {
+    if (_formKey.currentState!.validate()) {
+      final penampungan = int.parse(_penampunganController.text.trim());
+
+      final dataBaru = {
+        'pemilik': _namaPemilikController.text.trim(),
+        'alamat': _alamatController.text.trim(),
+        'kader': _namaKaderController.text.trim(),
+        'penampungan': penampungan,
+        'positif': _positifJentik,
+        'catatan': _catatanController.text.trim().isEmpty
+            ? (_positifJentik ? 'Ditemukan jentik pada penampungan air' : 'Penampungan air bersih dan tertutup')
+            : _catatanController.text.trim(),
+        'tanggal': '21 Okt 2026',
+      };
+
+      // Tambahkan ke daftar utama
+      daftarRumah.insert(0, dataBaru);
+
+      // Notifikasi SnackBar berhasil
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Row(
+            children: [
+              const Icon(Icons.check_circle_rounded, color: Colors.white),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Data pemeriksaan ${_namaPemilikController.text.trim()} berhasil disimpan!',
+                  style: const TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+            ],
+          ),
+          backgroundColor: Colors.green.shade800,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          duration: const Duration(seconds: 3),
+        ),
+      );
+
+      // Kembali ke dashboard via Navigator.pop
+      Navigator.pop(context);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF8FAF8),
+      appBar: AppBar(
+        backgroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back_rounded, color: Colors.green.shade900),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Catat Pemeriksaan Jentik',
+          style: TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            color: Colors.green.shade900,
+          ),
+        ),
+        centerTitle: true,
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(1),
+          child: Container(color: Colors.green.shade100, height: 1),
+        ),
+      ),
+      body: SingleChildScrollView(
+        physics: const BouncingScrollPhysics(),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Petunjuk Wilayah
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: Colors.green.shade200),
+                ),
+                child: Row(
+                  children: [
+                    Icon(Icons.info_outline_rounded, color: Colors.green.shade800, size: 20),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Pastikan seluruh data rumah di wilayah Kelurahan Dadapsari terisi dengan akurat.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Colors.green.shade900,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // 1. Field Nama Pemilik (Wajib Diisi)
+              Text(
+                'Nama Pemilik Rumah *',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _namaPemilikController,
+                cursorColor: Colors.green.shade700,
+                decoration: _buildInputDecoration(
+                  hintText: 'Contoh: Bu Siti Aminah',
+                  prefixIcon: Icons.person_outline_rounded,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Nama pemilik rumah wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 2. Field Alamat (Minimal 5 karakter)
+              Text(
+                'Alamat Rumah (Kel. Dadpasari) *',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _alamatController,
+                cursorColor: Colors.green.shade700,
+                decoration: _buildInputDecoration(
+                  hintText: 'Contoh: Jl. Dadapsari Dalam No. 10, RT 02/RW 03',
+                  prefixIcon: Icons.location_on_outlined,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().length < 5) {
+                    return 'Alamat wajib diisi minimal 5 karakter';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 3. Field Jumlah Penampungan Air (Angka & Tidak Boleh Negatif)
+              Text(
+                'Jumlah Penampungan Air *',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _penampunganController,
+                cursorColor: Colors.green.shade700,
+                keyboardType: TextInputType.number,
+                decoration: _buildInputDecoration(
+                  hintText: 'Jumlah bak mandi, tandon, drum, pot, dll.',
+                  prefixIcon: Icons.water_drop_outlined,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Jumlah penampungan air wajib diisi';
+                  }
+                  final n = int.tryParse(value.trim());
+                  if (n == null) {
+                    return 'Jumlah penampungan air harus berupa angka valid';
+                  }
+                  if (n < 0) {
+                    return 'Jumlah penampungan air tidak boleh negatif';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 4. Field Nama Kader (Wajib Diisi)
+              Text(
+                'Nama Kader Pemeriksa *',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _namaKaderController,
+                cursorColor: Colors.green.shade700,
+                decoration: _buildInputDecoration(
+                  hintText: 'Nama kader yang melakukan pemantauan',
+                  prefixIcon: Icons.badge_outlined,
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Nama kader pemeriksa wajib diisi';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+
+              // 5. Field Catatan Temuan Tambahan
+              Text(
+                'Catatan Kondisi Temuan (Opsional)',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700, color: Colors.grey.shade800),
+              ),
+              const SizedBox(height: 6),
+              TextFormField(
+                controller: _catatanController,
+                cursorColor: Colors.green.shade700,
+                maxLines: 2,
+                decoration: _buildInputDecoration(
+                  hintText: 'Misal: Tandon diberi bubuk abate, ban bekas ditutup',
+                  prefixIcon: Icons.note_alt_outlined,
+                ),
+              ),
+              const SizedBox(height: 20),
+
+              // Toggle SwitchListTile Status Jentik (menggunakan activeThumbColor)
+              Container(
+                decoration: BoxDecoration(
+                  color: _positifJentik ? Colors.red.shade50 : Colors.green.shade50,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: _positifJentik ? Colors.red.shade300 : Colors.green.shade300,
+                    width: 1.5,
+                  ),
+                ),
+                child: SwitchListTile(
+                  title: Text(
+                    'Status Keberadaan Jentik',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      color: _positifJentik ? Colors.red.shade900 : Colors.green.shade900,
+                    ),
+                  ),
+                  subtitle: Text(
+                    _positifJentik
+                        ? 'Positif: Ditemukan jentik aktif di wadah penampungan air'
+                        : 'Aman: Tidak ditemukan jentik (Bebas Jentik)',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: _positifJentik ? Colors.red.shade800 : Colors.green.shade800,
+                    ),
+                  ),
+                  value: _positifJentik,
+                  activeThumbColor: Colors.red.shade700,
+                  activeTrackColor: Colors.red.shade200,
+                  inactiveThumbColor: Colors.green.shade700,
+                  inactiveTrackColor: Colors.green.shade200,
+                  onChanged: (bool val) {
+                    setState(() {
+                      _positifJentik = val;
+                    });
+                  },
+                ),
+              ),
+              const SizedBox(height: 28),
+
+              // Tombol Simpan Form
+              SizedBox(
+                height: 52,
+                child: ElevatedButton.icon(
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.green.shade700,
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: _simpanForm,
+                  icon: const Icon(Icons.save_rounded, size: 20),
+                  label: const Text(
+                    'Simpan Data Pemeriksaan',
+                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 20),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  InputDecoration _buildInputDecoration({
+    required String hintText,
+    required IconData prefixIcon,
+  }) {
+    return InputDecoration(
+      hintText: hintText,
+      hintStyle: TextStyle(color: Colors.grey.shade400, fontSize: 13),
+      prefixIcon: Icon(prefixIcon, color: Colors.green.shade700, size: 20),
+      filled: true,
+      fillColor: Colors.white,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.grey.shade300),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.green.shade700, width: 1.8),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.red.shade400, width: 1.5),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: BorderSide(color: Colors.red.shade700, width: 1.8),
+      ),
+    );
+  }
+}
