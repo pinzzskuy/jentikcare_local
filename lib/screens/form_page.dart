@@ -47,6 +47,13 @@ class _FormPageState extends State<FormPage> {
     'Dispenser',
     'Talang Air',
   ];
+  final List<String> _daftarOpsiTindakan = [
+    'Belum Diperiksa',
+    'Edukasi 3M Plus',
+    'Pemberian Abate (Abatisasi)',
+    'Pengurasan & Pembersihan Wadah',
+    'Rujukan Fogging',
+  ];
 
   bool get _isEdit => widget.editData != null;
 
@@ -67,7 +74,9 @@ class _FormPageState extends State<FormPage> {
       text: d?.alamat ?? 'Jl. Petek, RT 01/RW 03, Kel. Dadapsari, Semarang',
     );
     _penampunganController = TextEditingController(
-      text: d != null ? '${d.jumlahDiperiksa}' : '2',
+      text: d != null
+          ? '${d.jumlahDiperiksa}'
+          : '${_jenisPenampunganDipilih.length}',
     );
     _positifCountController = TextEditingController(
       text: d != null ? '${d.jumlahPositif}' : '0',
@@ -76,7 +85,7 @@ class _FormPageState extends State<FormPage> {
       text: d?.kader ?? 'Kader Maya',
     );
     _tindakanController = TextEditingController(
-      text: d?.tindakan ?? 'Edukasi 3M Plus & Pemantauan',
+      text: d?.tindakan ?? 'Belum Diperiksa',
     );
     _catatanController = TextEditingController(text: d?.catatan ?? '');
 
@@ -202,6 +211,11 @@ class _FormPageState extends State<FormPage> {
     final int currentPositif =
         int.tryParse(_positifCountController.text.trim()) ?? 0;
     final bool statusPositifOtomatis = currentPositif > 0;
+    final tindakanSaatIni = _tindakanController.text;
+    final opsiTindakan = List<String>.from(_daftarOpsiTindakan);
+    if (!opsiTindakan.contains(tindakanSaatIni)) {
+      opsiTindakan.add(tindakanSaatIni);
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -565,6 +579,8 @@ class _FormPageState extends State<FormPage> {
                         } else {
                           _jenisPenampunganDipilih.remove(wadah);
                         }
+                        _penampunganController.text =
+                            '${_jenisPenampunganDipilih.length}';
                       });
                     },
                   );
@@ -581,14 +597,26 @@ class _FormPageState extends State<FormPage> {
                 ),
               ),
               const SizedBox(height: 6),
-              TextFormField(
-                controller: _tindakanController,
-                cursorColor: Colors.green.shade700,
+              DropdownButtonFormField<String>(
+                initialValue: tindakanSaatIni,
                 decoration: _buildInputDecoration(
                   isDark: isDark,
-                  hintText: 'Contoh: Pengurasan tandon & pemberian bubuk abate',
+                  hintText: 'Pilih tindakan',
                   prefixIcon: Icons.medical_services_outlined,
                 ),
+                items: opsiTindakan
+                    .map(
+                      (tindakan) => DropdownMenuItem(
+                        value: tindakan,
+                        child: Text(tindakan),
+                      ),
+                    )
+                    .toList(),
+                onChanged: (value) {
+                  if (value != null) {
+                    _tindakanController.text = value;
+                  }
+                },
                 validator: (value) {
                   if (value == null || value.trim().isEmpty) {
                     return 'Tindakan pemeriksaan wajib diisi';

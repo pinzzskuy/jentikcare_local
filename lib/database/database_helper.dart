@@ -7,89 +7,91 @@ import 'package:sqflite/sqflite.dart';
 // DATA AWAL (SEEDING)
 // ==========================================
 List<Map<String, dynamic>> getInitialSeedData() {
-  return [
+  final wargaAwal = <Map<String, String>>[
+    {'namaKK': 'Siti Aminah', 'alamat': 'Jl. Dadapsari No. 12', 'rt': 'RT 01'},
+    {'namaKK': 'Budi Santoso', 'alamat': 'Jl. Kakap No. 08', 'rt': 'RT 01'},
+    {'namaKK': 'Dewi Lestari', 'alamat': 'Jl. Layur No. 17', 'rt': 'RT 01'},
+    {'namaKK': 'Agus Setiawan', 'alamat': 'Jl. Petek No. 21', 'rt': 'RT 01'},
     {
-      'id': 1,
-      'tanggal': DateTime(2026, 10, 20).toIso8601String(),
-      'namaKK': 'Pak Tommy Aryatama',
-      'alamat':
-          'Jl. Darat Lasimin 1 No. 12, RT 02/RW 03, Kel. Dadapsari, Semarang',
-      'rt': 'RT 02',
-      'kader': 'Kader Maya',
-      'jumlahDiperiksa': 3,
-      'jumlahPositif': 0,
-      'jenisPenampungan': jsonEncode(['Bak Mandi', 'Tandon Air']),
-      'tindakan': 'Edukasi 3M Plus',
-      'catatan': 'Bak mandi bersih & tertutup rapat',
-    },
-    {
-      'id': 2,
-      'tanggal': DateTime(2026, 10, 18).toIso8601String(),
-      'namaKK': 'Pak Eko Risqullah',
-      'alamat': 'Jl. Cucut No. 04, RT 01/RW 03, Kel. Dadapsari, Semarang',
+      'namaKK': 'Rina Wulandari',
+      'alamat': 'Jl. Purwogondo No. 06',
       'rt': 'RT 01',
-      'kader': 'Kader Rian',
-      'jumlahDiperiksa': 4,
-      'jumlahPositif': 1,
-      'jenisPenampungan': jsonEncode(['Drum Air', 'Bak Mandi']),
-      'tindakan': 'Pengurasan & Penaburan Abate',
-      'catatan': 'Ditemukan jentik aktif pada drum penampungan luar',
     },
     {
-      'id': 3,
-      'tanggal': DateTime(2026, 10, 20).toIso8601String(),
-      'namaKK': 'Pak Slamet Cahyono',
-      'alamat':
-          'Jl. Tambra Dalam IV No. 18, RT 04/RW 02, Kel. Dadapsari, Semarang',
-      'rt': 'RT 04',
-      'kader': 'Kader Sinta',
-      'jumlahDiperiksa': 2,
-      'jumlahPositif': 0,
-      'jenisPenampungan': jsonEncode(['Tandon Air']),
-      'tindakan': 'Penaburan Abate',
-      'catatan': 'Tandon air bersih dan ditaburi abate',
+      'namaKK': 'Joko Prasetyo',
+      'alamat': 'Jl. Bandarharjo No. 14',
+      'rt': 'RT 01',
     },
+    {'namaKK': 'Nurhayati', 'alamat': 'Gang Dadapsari No. 03', 'rt': 'RT 01'},
+    {'namaKK': 'Eko Purnomo', 'alamat': 'Jl. Dadapsari No. 24', 'rt': 'RT 02'},
+    {'namaKK': 'Sri Wahyuni', 'alamat': 'Jl. Kakap No. 11', 'rt': 'RT 02'},
+    {'namaKK': 'Mulyono', 'alamat': 'Jl. Layur No. 05', 'rt': 'RT 02'},
+    {'namaKK': 'Fitri Handayani', 'alamat': 'Jl. Petek No. 32', 'rt': 'RT 02'},
     {
-      'id': 4,
-      'tanggal': DateTime(2026, 10, 20).toIso8601String(),
-      'namaKK': 'Pak Wowok Raissha',
-      'alamat': 'Jl. Kerapu Raya No. 25, RT 03/RW 01, Kel. Dadapsari, Semarang',
-      'rt': 'RT 03',
-      'kader': 'Kader Dwi',
-      'jumlahDiperiksa': 5,
-      'jumlahPositif': 2,
-      'jenisPenampungan': jsonEncode(['Ban Bekas', 'Pot Bunga']),
-      'tindakan': 'Pemberantasan Sarang Nyamuk (PSN)',
-      'catatan': 'Jentik aktif bersarang di genangan ban bekas halaman',
-    },
-    {
-      'id': 5,
-      'tanggal': DateTime(2026, 10, 19).toIso8601String(),
-      'namaKK': 'Pak Budi Zahra',
-      'alamat': 'Jl. Kakap No. 08, RT 02/RW 01, Kel. Dadapsari, Semarang',
+      'namaKK': 'Hendra Kurniawan',
+      'alamat': 'Jl. Purwogondo No. 19',
       'rt': 'RT 02',
-      'kader': 'Kader Anisa',
-      'jumlahDiperiksa': 2,
-      'jumlahPositif': 0,
-      'jenisPenampungan': jsonEncode(['Bak Mandi']),
-      'tindakan': 'Pemantauan Rutin',
-      'catatan': 'Kondisi lingkungan kering dan terawat baik',
     },
     {
-      'id': 6,
-      'tanggal': DateTime(2026, 10, 19).toIso8601String(),
-      'namaKK': 'Pak Johan Efendi',
-      'alamat':
-          'Jl. Darat Tempel No. 15, RT 05/RW 03, Kel. Dadapsari, Semarang',
-      'rt': 'RT 05',
-      'kader': 'Kader Rian',
-      'jumlahDiperiksa': 3,
-      'jumlahPositif': 0,
-      'jenisPenampungan': jsonEncode(['Bak Mandi', 'Dispenser']),
-      'tindakan': 'Edukasi 3M Plus',
-      'catatan': 'Air bersih rutin dikuras setiap pekan',
+      'namaKK': 'Yuni Kartika',
+      'alamat': 'Jl. Bandarharjo No. 27',
+      'rt': 'RT 02',
+    },
+    {
+      'namaKK': 'Wahyu Nugroho',
+      'alamat': 'Gang Dadapsari No. 09',
+      'rt': 'RT 02',
+    },
+    {'namaKK': 'Darmiati', 'alamat': 'Jl. Dadapsari No. 31', 'rt': 'RT 03'},
+    {'namaKK': 'Rudi Hartono', 'alamat': 'Jl. Kakap No. 16', 'rt': 'RT 03'},
+    {'namaKK': 'Lina Marlina', 'alamat': 'Jl. Layur No. 28', 'rt': 'RT 03'},
+    {'namaKK': 'Teguh Firmansyah', 'alamat': 'Jl. Petek No. 13', 'rt': 'RT 03'},
+    {
+      'namaKK': 'Endang Susilowati',
+      'alamat': 'Jl. Purwogondo No. 22',
+      'rt': 'RT 03',
+    },
+    {
+      'namaKK': 'Fajar Ramadhan',
+      'alamat': 'Jl. Bandarharjo No. 35',
+      'rt': 'RT 03',
+    },
+    {'namaKK': 'Mariam', 'alamat': 'Gang Dadapsari No. 12', 'rt': 'RT 03'},
+    {'namaKK': 'Dedi Irawan', 'alamat': 'Jl. Dadapsari No. 39', 'rt': 'RT 04'},
+    {'namaKK': 'Ningsih Puspita', 'alamat': 'Jl. Kakap No. 23', 'rt': 'RT 04'},
+    {'namaKK': 'Bambang Riyadi', 'alamat': 'Jl. Layur No. 34', 'rt': 'RT 04'},
+    {'namaKK': 'Putri Anggraini', 'alamat': 'Jl. Petek No. 41', 'rt': 'RT 04'},
+    {
+      'namaKK': 'Slamet Riyanto',
+      'alamat': 'Jl. Purwogondo No. 30',
+      'rt': 'RT 04',
+    },
+    {
+      'namaKK': 'Ratna Komalasari',
+      'alamat': 'Jl. Bandarharjo No. 43',
+      'rt': 'RT 04',
     },
   ];
+  final tanggal = DateTime.now().toIso8601String();
+
+  return List.generate(wargaAwal.length, (index) {
+    final warga = wargaAwal[index];
+    final alamat =
+        '${warga['alamat']}, ${warga['rt']}/RW 03, Kel. Dadapsari, Semarang Utara';
+    return {
+      'id': index + 1,
+      'tanggal': tanggal,
+      'namaKK': warga['namaKK'],
+      'alamat': alamat,
+      'rt': warga['rt'],
+      'kader': 'Kader Maya',
+      'jumlahDiperiksa': 0,
+      'jumlahPositif': 0,
+      'jenisPenampungan': jsonEncode(<String>[]),
+      'tindakan': 'Belum Diperiksa',
+      'catatan': null,
+    };
+  });
 }
 
 // ==========================================

@@ -19,7 +19,15 @@ class PemeriksaanRepository {
       return seed;
     }
     final decoded = jsonDecode(raw) as List<dynamic>;
-    return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
+    final rows = decoded
+        .map((e) => Map<String, dynamic>.from(e as Map))
+        .toList();
+    if (rows.isEmpty) {
+      final seed = getInitialSeedData();
+      await prefs.setString(_webStorageKey, jsonEncode(seed));
+      return seed;
+    }
+    return rows;
   }
 
   Future<void> _saveWebRows(List<Map<String, dynamic>> rows) async {
