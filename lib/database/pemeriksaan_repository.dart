@@ -8,7 +8,7 @@ import 'database_helper.dart';
 
 class PemeriksaanRepository {
   final _helper = DatabaseHelper.instance;
-  static const String _webStorageKey = 'jentikcare_web_db_v1';
+  static const String _webStorageKey = 'jentikcare_web_db_v2';
 
   Future<List<Map<String, dynamic>>> _getWebRows() async {
     final prefs = await SharedPreferences.getInstance();
@@ -19,15 +19,7 @@ class PemeriksaanRepository {
       return seed;
     }
     final decoded = jsonDecode(raw) as List<dynamic>;
-    final rows = decoded
-        .map((e) => Map<String, dynamic>.from(e as Map))
-        .toList();
-    if (rows.isEmpty) {
-      final seed = getInitialSeedData();
-      await prefs.setString(_webStorageKey, jsonEncode(seed));
-      return seed;
-    }
-    return rows;
+    return decoded.map((e) => Map<String, dynamic>.from(e as Map)).toList();
   }
 
   Future<void> _saveWebRows(List<Map<String, dynamic>> rows) async {

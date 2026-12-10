@@ -34,7 +34,7 @@ class _DetailPageState extends State<DetailPage> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         content: Text(
-          'Apakah Anda yakin ingin menghapus data pemeriksaan rumah "${_data.namaKK}"?',
+          'Apakah Anda yakin ingin menghapus data pemeriksaan warga "${_data.nama}"?',
         ),
         actions: [
           TextButton(
@@ -58,7 +58,7 @@ class _DetailPageState extends State<DetailPage> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Data pemeriksaan ${_data.namaKK} telah dihapus.'),
+          content: Text('Data pemeriksaan ${_data.nama} telah dihapus.'),
           backgroundColor: Colors.red.shade700,
           behavior: SnackBarBehavior.floating,
         ),
@@ -208,7 +208,7 @@ class _DetailPageState extends State<DetailPage> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'INFORMASI LOKASI & PEMANTAUAN',
+                    'INFORMASI WARGA & PEMANTAUAN',
                     style: TextStyle(
                       fontSize: 11,
                       fontWeight: FontWeight.w700,
@@ -222,15 +222,31 @@ class _DetailPageState extends State<DetailPage> {
                   _buildDetailRow(
                     isDark,
                     Icons.person_outline_rounded,
-                    'Nama Pemilik / KK',
-                    _data.namaKK,
+                    'Nama Warga',
+                    _data.nama,
                   ),
                   const Divider(height: 24),
                   _buildDetailRow(
                     isDark,
-                    Icons.location_on_outlined,
-                    'Alamat Rumah & RT',
-                    '${_data.alamat} (${_data.rt})',
+                    Icons.map_outlined,
+                    'Wilayah RT',
+                    _data.rt,
+                  ),
+                  const Divider(height: 24),
+                  _buildDetailRow(
+                    isDark,
+                    Icons.family_restroom_outlined,
+                    'Kepala Keluarga',
+                    _data.kepalaKeluarga,
+                  ),
+                  const Divider(height: 24),
+                  _buildDetailRow(
+                    isDark,
+                    Icons.groups_outlined,
+                    'Anggota Keluarga',
+                    _data.anggotaKeluarga.trim().isEmpty
+                        ? '-'
+                        : _data.anggotaKeluarga,
                   ),
                   const Divider(height: 24),
                   _buildDetailRow(

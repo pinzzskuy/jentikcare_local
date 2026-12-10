@@ -1,6 +1,7 @@
 export 'database/database_helper.dart';
 export 'database/pemeriksaan_repository.dart';
 export 'models/pemeriksaan.dart';
+export 'models/warga_master.dart';
 export 'screens/dashboard_page.dart';
 export 'screens/detail_page.dart';
 export 'screens/form_page.dart';

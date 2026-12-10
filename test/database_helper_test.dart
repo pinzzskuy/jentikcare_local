@@ -2,27 +2,39 @@ import 'dart:convert';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jentikcare_local/database/database_helper.dart';
+import 'package:jentikcare_local/models/warga_master.dart';
 
 void main() {
-  test('initial seed contains 27 uninspected Dadapsari residents', () {
+  test('initial seed restores the 6 original sample inspection records', () {
     final seed = getInitialSeedData();
 
-    expect(seed, hasLength(27));
-    expect(seed.map((row) => row['rt']).toSet(), {
+    expect(seed, hasLength(6));
+    expect(seed.first['nama'], 'Pak Tommy Aryatama');
+    for (final row in seed) {
+      expect(row['nama'], isNotEmpty);
+      expect(row['rt'], isNotEmpty);
+      expect(row['kepalaKeluarga'], isNotEmpty);
+      expect(row['anggotaKeluarga'], isNotEmpty);
+      expect(row.containsKey('alamat'), isFalse);
+      expect(jsonDecode(row['jenisPenampungan'] as String), isNotEmpty);
+    }
+  });
+
+  test('master list contains 27 Dadapsari residents across RT 01-06', () {
+    expect(daftarWargaDadapsari, hasLength(27));
+    expect(daftarWargaDadapsari.map((w) => w.nama).toSet(), hasLength(27));
+    expect(daftarWargaDadapsari.map((w) => w.rt).toSet(), {
       'RT 01',
       'RT 02',
       'RT 03',
       'RT 04',
+      'RT 05',
+      'RT 06',
     });
 
-    for (final row in seed) {
-      expect(row['namaKK'], isNotEmpty);
-      expect(row['alamat'], contains('No.'));
-      expect(row['alamat'], contains('Kel. Dadapsari, Semarang Utara'));
-      expect(row['jumlahDiperiksa'], 0);
-      expect(row['jumlahPositif'], 0);
-      expect(jsonDecode(row['jenisPenampungan'] as String), isEmpty);
-      expect(row['tindakan'], 'Belum Diperiksa');
+    for (final warga in daftarWargaDadapsari) {
+      expect(warga.kepalaKeluarga, isNotEmpty);
+      expect(warga.anggotaKeluarga, isNotEmpty);
     }
   });
 }

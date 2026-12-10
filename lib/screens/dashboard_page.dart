@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../database/pemeriksaan_repository.dart';
 import '../models/pemeriksaan.dart';
 import 'detail_page.dart';
+import 'form_page.dart';
 import 'screen_utils.dart';
 
 class DashboardPage extends StatefulWidget {
@@ -108,10 +109,12 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   List<Pemeriksaan> get _dataTersaring {
+    final q = _queryCari.toLowerCase();
     return _semuaData.where((item) {
-      final cocokNama = item.namaKK.toLowerCase().contains(
-        _queryCari.toLowerCase(),
-      );
+      final cocokNama =
+          item.nama.toLowerCase().contains(q) ||
+          item.kepalaKeluarga.toLowerCase().contains(q) ||
+          item.anggotaKeluarga.toLowerCase().contains(q);
       final cocokRt = _filterRt == 'Semua RT' || item.rt == _filterRt;
       final cocokStatus =
           _filterStatus == 'Semua' ||
@@ -129,11 +132,20 @@ class _DashboardPageState extends State<DashboardPage> {
       'RT 03',
       'RT 04',
       'RT 05',
+      'RT 06',
     };
     for (final item in _semuaData) {
       setRt.add(item.rt);
     }
     return setRt.toList();
+  }
+
+  int _hitungAnggota(String anggota) {
+    return anggota
+        .split(RegExp(r'[,\n]+'))
+        .map((e) => e.trim())
+        .where((e) => e.isNotEmpty)
+        .length;
   }
 
   @override
@@ -155,20 +167,58 @@ class _DashboardPageState extends State<DashboardPage> {
     final listTampil = _dataTersaring;
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () async {
-          await Navigator.pushNamed(context, '/form');
-          if (!mounted) return;
-          _muatSemuaData();
-        },
-        backgroundColor: Colors.green.shade700,
-        foregroundColor: Colors.white,
-        elevation: 3,
-        icon: const Icon(Icons.add_rounded),
-        label: const Text(
-          'Tambah Pantauan',
-          style: TextStyle(fontWeight: FontWeight.w700),
-        ),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          FloatingActionButton.extended(
+            heroTag: 'fab_tambah_manual',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const FormPage(isManualInput: true),
+                ),
+              );
+              if (!mounted) return;
+              _muatSemuaData();
+            },
+            backgroundColor: isDark
+                ? const Color(0xFF1F2E23)
+                : Colors.green.shade50,
+            foregroundColor: isDark
+                ? Colors.green.shade300
+                : Colors.green.shade900,
+            elevation: 2,
+            icon: const Icon(Icons.person_add_alt_1_rounded),
+            label: const Text(
+              'Tambah Manual (Warga Baru)',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+          const SizedBox(height: 10),
+          FloatingActionButton.extended(
+            heroTag: 'fab_tambah_pantauan',
+            onPressed: () async {
+              await Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const FormPage(isManualInput: false),
+                ),
+              );
+              if (!mounted) return;
+              _muatSemuaData();
+            },
+            backgroundColor: Colors.green.shade700,
+            foregroundColor: Colors.white,
+            elevation: 3,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text(
+              'Tambah Pantauan',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
       ),
       body: SafeArea(
         child: RefreshIndicator(
@@ -562,7 +612,7 @@ class _DashboardPageState extends State<DashboardPage> {
                   onChanged: (val) => setState(() => _queryCari = val),
                   cursorColor: Colors.green.shade700,
                   decoration: InputDecoration(
-                    hintText: 'Cari nama kepala keluarga...',
+                    hintText: 'Cari nama warga / kepala keluarga...',
                     hintStyle: TextStyle(
                       fontSize: 13,
                       color: Colors.grey.shade500,
@@ -835,7 +885,7 @@ class _DashboardPageState extends State<DashboardPage> {
                             children: [
                               Expanded(
                                 child: Text(
-                                  r.namaKK,
+                                  r.nama,
                                   style: TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 14.5,
@@ -874,15 +924,30 @@ class _DashboardPageState extends State<DashboardPage> {
                             children: [
                               const SizedBox(height: 2),
                               Text(
-                                r.alamat,
+                                '${r.rt} • KK: ${r.kepalaKeluarga}',
                                 style: TextStyle(
                                   color: isDark
-                                      ? Colors.grey.shade400
-                                      : Colors.grey.shade600,
+                                      ? Colors.grey.shade300
+                                      : Colors.grey.shade700,
                                   fontSize: 12,
-                                  fontWeight: FontWeight.w500,
+                                  fontWeight: FontWeight.w600,
                                 ),
                               ),
+                              if (r.anggotaKeluarga.trim().isNotEmpty) ...[
+                                const SizedBox(height: 2),
+                                Text(
+                                  'Anggota (${_hitungAnggota(r.anggotaKeluarga)}): ${r.anggotaKeluarga.replaceAll('\n', ', ')}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: isDark
+                                        ? Colors.grey.shade400
+                                        : Colors.grey.shade600,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              ],
                               const SizedBox(height: 2),
                               Text(
                                 'Penampungan: ${r.jumlahDiperiksa} Titik (${r.jumlahPositif} Positif) • Ketuk untuk detail',
@@ -919,7 +984,7 @@ class _DashboardPageState extends State<DashboardPage> {
                       );
                     },
                   ),
-                const SizedBox(height: 70),
+                const SizedBox(height: 120),
               ],
             ),
           ),
